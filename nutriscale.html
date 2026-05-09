@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NutriScale — Calcul de tes besoins caloriques</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-deep: #0e1211;
+    --bg-card: #161c1a;
+    --bg-card2: #1d2421;
+    --accent: #4ebe8a;
+    --accent-dim: #2a6b4f;
+    --accent-glow: rgba(78,190,138,0.12);
+    --amber: #e8a84c;
+    --text-primary: #eef0ec;
+    --text-secondary: #8a9690;
+    --text-muted: #4a5552;
+    --border: rgba(255,255,255,0.07);
+    --border-accent: rgba(78,190,138,0.3);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background-color: var(--bg-deep);
+    color: var(--text-primary);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BG texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 80% 10%, rgba(78,190,138,0.06) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 50% at 10% 80%, rgba(232,168,76,0.04) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ——— HEADER ——— */
+  header {
+    position: relative;
+    z-index: 1;
+    padding: 40px 5vw 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+  }
+
+  .logo-mark {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.5px;
+  }
+
+  .logo-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    margin-left: 1px;
+    margin-bottom: 2px;
+    display: inline-block;
+  }
+
+  .header-tag {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+
+  /* ——— HERO ——— */
+  .hero {
+    position: relative;
+    z-index: 1;
+    padding: 72px 5vw 60px;
+    max-width: 780px;
+  }
+
+  .hero-eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .hero-eyebrow::before {
+    content: '';
+    width: 28px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(36px, 5vw, 58px);
+    font-weight: 500;
+    line-height: 1.12;
+    color: var(--text-primary);
+    margin-bottom: 22px;
+    letter-spacing: -1px;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .hero-sub {
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--text-secondary);
+    max-width: 520px;
+  }
+
+  /* ——— MAIN LAYOUT ——— */
+  .main {
+    position: relative;
+    z-index: 1;
+    padding: 0 5vw 80px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    max-width: 1200px;
+  }
+
+  @media (max-width: 768px) {
+    .main { grid-template-columns: 1fr; }
+  }
+
+  /* ——— CARDS ——— */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    transition: border-color 0.2s;
+  }
+
+  .card:hover { border-color: rgba(255,255,255,0.12); }
+
+  .card-title {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ——— GENDER TOGGLE ——— */
+  .gender-toggle {
+    display: flex;
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px;
+    margin-bottom: 20px;
+  }
+
+  .gender-btn {
+    flex: 1;
+    padding: 9px;
+    border: none;
+    background: transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    transition: all 0.2s;
+  }
+
+  .gender-btn.active {
+    background: var(--bg-card2);
+    color: var(--text-primary);
+    border: 1px solid var(--border-accent);
+  }
+
+  /* ——— FORM FIELDS ——— */
+  .fields-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 0;
+  }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+
+  .field label {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .field input {
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--text-primary);
+    width: 100%;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+    -moz-appearance: textfield;
+  }
+
+  .field input::-webkit-outer-spin-button,
+  .field input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .field input:focus {
+    border-color: var(--border-accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  .field input::placeholder { color: var(--text-muted); }
+
+  /* ——— ACTIVITY BUTTONS ——— */
+  .act-list { display: flex; flex-direction: column; gap: 6px; }
+
+  .act-btn {
+    width: 100%;
+    padding: 12px 14px;
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.2s;
+    text-align: left;
+  }
+
+  .act-btn:hover { border-color: rgba(255,255,255,0.15); }
+
+  .act-btn.active {
+    border-color: var(--border-accent);
+    background: var(--accent-glow);
+  }
+
+  .act-btn .act-name {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+
+  .act-btn .act-desc {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 1px;
+  }
+
+  .act-btn .act-mult {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 300;
+    letter-spacing: 0.02em;
+  }
+
+  .act-btn.active .act-mult { color: var(--accent); }
+
+  /* ——— GOAL BUTTONS ——— */
+  .goal-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+  .goal-btn {
+    padding: 16px 10px;
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+  }
+
+  .goal-btn:hover { border-color: rgba(255,255,255,0.15); }
+
+  .goal-btn.active {
+    border-color: var(--border-accent);
+    background: var(--accent-glow);
+  }
+
+  .goal-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--bg-card2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    transition: background 0.2s;
+  }
+
+  .goal-btn.active .goal-icon { background: rgba(78,190,138,0.2); }
+
+  .goal-btn .goal-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-align: center;
+    line-height: 1.3;
+  }
+
+  .goal-btn.active .goal-label { color: var(--accent); }
+
+  .goal-btn .goal-delta {
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .goal-btn.active .goal-delta { color: rgba(78,190,138,0.6); }
+
+  /* ——— CTA BUTTON ——— */
+  .cta-btn {
+    width: 100%;
+    margin-top: 20px;
+    padding: 14px 20px;
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    color: #0e1211;
+    letter-spacing: 0.02em;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .cta-btn:hover { background: #5fd49a; transform: translateY(-1px); }
+  .cta-btn:active { transform: scale(0.99); }
+
+  .error-msg {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #e06c6c;
+    text-align: center;
+    display: none;
+  }
+
+  /* ——— RESULTS PANEL ——— */
+  .results-panel {
+    display: none;
+    flex-direction: column;
+    gap: 16px;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .results-panel.visible { display: flex; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Metric cards */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .metric {
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+
+  .metric.highlight {
+    border-color: var(--border-accent);
+    background: var(--accent-glow);
+    grid-column: 1 / -1;
+  }
+
+  .metric-label {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .metric-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    font-weight: 500;
+    color: var(--text-primary);
+    line-height: 1;
+  }
+
+  .metric.highlight .metric-value { color: var(--accent); font-size: 42px; }
+
+  .metric-unit {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-left: 4px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+  }
+
+  .metric-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* Macros */
+  .macros-card {
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+
+  .macro-section-title {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+
+  .macro-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .macro-row:last-child { margin-bottom: 0; }
+
+  .macro-name {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    width: 76px;
+    flex-shrink: 0;
+  }
+
+  .macro-track {
+    flex: 1;
+    height: 4px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .macro-fill {
+    height: 100%;
+    border-radius: 2px;
+    width: 0;
+    transition: width 0.7s cubic-bezier(.23,1,.32,1);
+  }
+
+  .fill-p { background: #4ebe8a; }
+  .fill-c { background: #5a9de0; }
+  .fill-f { background: #e8a84c; }
+
+  .macro-grams {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+    width: 44px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .macro-kcal {
+    font-size: 11px;
+    color: var(--text-muted);
+    width: 52px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* advice box */
+  .advice-box {
+    background: var(--bg-card2);
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--text-secondary);
+  }
+
+  .advice-box strong { color: var(--text-primary); font-weight: 500; }
+
+  /* placeholder state */
+  .placeholder-state {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px 20px;
+    gap: 16px;
+    color: var(--text-muted);
+  }
+
+  .placeholder-icon {
+    width: 56px;
+    height: 56px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    color: var(--text-muted);
+  }
+
+  .placeholder-state p {
+    font-size: 13px;
+    line-height: 1.6;
+    max-width: 240px;
+  }
+
+  /* ——— FOOTER ——— */
+  footer {
+    position: relative;
+    z-index: 1;
+    padding: 24px 5vw;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .footer-note {
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.5;
+    max-width: 480px;
+  }
+
+  .formula-badge {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: var(--accent-glow);
+    border: 1px solid var(--border-accent);
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-mark">NutriScale</span>
+    <span class="logo-dot"></span>
+  </div>
+  <span class="header-tag">Outil gratuit</span>
+</header>
+
+<section class="hero">
+  <p class="hero-eyebrow">Nutrition personnalisée</p>
+  <h1>Découvre tes besoins<br><em>caloriques réels</em></h1>
+  <p class="hero-sub">Renseigne ton profil, ton niveau d'activité et ton objectif pour obtenir tes apports journaliers en calories, protéines, glucides et lipides.</p>
+</section>
+
+<main class="main">
+
+  <!-- ——— LEFT: FORM ——— -->
+  <div style="display: flex; flex-direction: column; gap: 16px;">
+
+    <!-- Profil card -->
+    <div class="card">
+      <p class="card-title">Profil</p>
+      <div class="gender-toggle" id="gender-toggle">
+        <button class="gender-btn active" data-val="homme" onclick="setGender(this)">♂ Homme</button>
+        <button class="gender-btn" data-val="femme" onclick="setGender(this)">♀ Femme</button>
+      </div>
+      <div class="fields-grid">
+        <div class="field">
+          <label>Âge</label>
+          <input type="number" id="age" min="15" max="90" placeholder="30">
+        </div>
+        <div class="field">
+          <label>Poids (kg)</label>
+          <input type="number" id="weight" min="30" max="250" step="0.5" placeholder="75">
+        </div>
+        <div class="field">
+          <label>Taille (cm)</label>
+          <input type="number" id="height" min="100" max="230" placeholder="175">
+        </div>
+      </div>
+    </div>
+
+    <!-- Activity card -->
+    <div class="card">
+      <p class="card-title">Niveau d'activité</p>
+      <div class="act-list" id="act-list">
+        <button class="act-btn" data-factor="1.2" onclick="setAct(this)">
+          <div>
+            <div class="act-name">Sédentaire</div>
+            <div class="act-desc">Peu ou pas de sport, travail de bureau</div>
+          </div>
+          <span class="act-mult">×1.20</span>
+        </button>
+        <button class="act-btn active" data-factor="1.375" onclick="setAct(this)">
+          <div>
+            <div class="act-name">Légèrement actif</div>
+            <div class="act-desc">Sport léger 1–3 fois par semaine</div>
+          </div>
+          <span class="act-mult">×1.375</span>
+        </button>
+        <button class="act-btn" data-factor="1.55" onclick="setAct(this)">
+          <div>
+            <div class="act-name">Modérément actif</div>
+            <div class="act-desc">Sport 3–5 fois par semaine</div>
+          </div>
+          <span class="act-mult">×1.55</span>
+        </button>
+        <button class="act-btn" data-factor="1.725" onclick="setAct(this)">
+          <div>
+            <div class="act-name">Très actif</div>
+            <div class="act-desc">Sport intense 6–7 fois par semaine</div>
+          </div>
+          <span class="act-mult">×1.725</span>
+        </button>
+        <button class="act-btn" data-factor="1.9" onclick="setAct(this)">
+          <div>
+            <div class="act-name">Extrêmement actif</div>
+            <div class="act-desc">Sport intensif + travail physique quotidien</div>
+          </div>
+          <span class="act-mult">×1.90</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Goal card -->
+    <div class="card">
+      <p class="card-title">Objectif</p>
+      <div class="goal-grid" id="goal-grid">
+        <button class="goal-btn" data-kcal="-500" data-prot="2.0" onclick="setGoal(this)">
+          <div class="goal-icon">↘</div>
+          <span class="goal-label">Perte de poids</span>
+          <span class="goal-delta">−500 kcal/j</span>
+        </button>
+        <button class="goal-btn active" data-kcal="0" data-prot="1.6" onclick="setGoal(this)">
+          <div class="goal-icon">→</div>
+          <span class="goal-label">Maintien</span>
+          <span class="goal-delta">±0 kcal/j</span>
+        </button>
+        <button class="goal-btn" data-kcal="300" data-prot="2.2" onclick="setGoal(this)">
+          <div class="goal-icon">↗</div>
+          <span class="goal-label">Prise de masse</span>
+          <span class="goal-delta">+300 kcal/j</span>
+        </button>
+      </div>
+
+      <button class="cta-btn" onclick="calculate()">
+        <span>Calculer mes besoins</span>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <p class="error-msg" id="err">⚠ Merci de renseigner l'âge, le poids et la taille.</p>
+    </div>
+
+  </div>
+
+  <!-- ——— RIGHT: RESULTS ——— -->
+  <div class="card" id="results-card" style="display: flex; flex-direction: column;">
+
+    <p class="card-title">Résultats</p>
+
+    <!-- Placeholder -->
+    <div class="placeholder-state" id="placeholder">
+      <div class="placeholder-icon">✦</div>
+      <p>Renseigne ton profil et clique sur <strong style="color: var(--text-secondary);">Calculer</strong> pour obtenir tes besoins personnalisés.</p>
+    </div>
+
+    <!-- Results -->
+    <div class="results-panel" id="results">
+
+      <div class="metrics-row">
+        <div class="metric highlight">
+          <div class="metric-label">Objectif calorique journalier</div>
+          <div>
+            <span class="metric-value" id="r-goal">—</span>
+            <span class="metric-unit">kcal / jour</span>
+          </div>
+          <div class="metric-sub" id="r-goal-sub"></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Métabolisme de base (BMR)</div>
+          <div>
+            <span class="metric-value" id="r-bmr" style="font-size:24px">—</span>
+            <span class="metric-unit">kcal</span>
+          </div>
+          <div class="metric-sub">Énergie au repos</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Dépense totale (TDEE)</div>
+          <div>
+            <span class="metric-value" id="r-tdee" style="font-size:24px">—</span>
+            <span class="metric-unit">kcal</span>
+          </div>
+          <div class="metric-sub">Avec ton activité</div>
+        </div>
+      </div>
+
+      <div class="macros-card">
+        <div class="macro-section-title">Répartition des macronutriments</div>
+        <div class="macro-row">
+          <span class="macro-name">Protéines</span>
+          <div class="macro-track"><div class="macro-fill fill-p" id="bar-p"></div></div>
+          <span class="macro-grams" id="val-p">—</span>
+          <span class="macro-kcal" id="kcal-p">—</span>
+        </div>
+        <div class="macro-row">
+          <span class="macro-name">Glucides</span>
+          <div class="macro-track"><div class="macro-fill fill-c" id="bar-c"></div></div>
+          <span class="macro-grams" id="val-c">—</span>
+          <span class="macro-kcal" id="kcal-c">—</span>
+        </div>
+        <div class="macro-row">
+          <span class="macro-name">Lipides</span>
+          <div class="macro-track"><div class="macro-fill fill-f" id="bar-f"></div></div>
+          <span class="macro-grams" id="val-f">—</span>
+          <span class="macro-kcal" id="kcal-f">—</span>
+        </div>
+      </div>
+
+      <div class="advice-box" id="advice"></div>
+
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  <p class="footer-note">Calculs basés sur la formule de <strong>Mifflin-St Jeor</strong> (1990), référence clinique pour l'estimation du métabolisme de base. Les résultats sont indicatifs — consulte un professionnel de santé pour un suivi personnalisé.</p>
+  <span class="formula-badge">Mifflin-St Jeor</span>
+</footer>
+
+<script>
+  let gender = 'homme', actFactor = 1.375, goalKcal = 0, goalProt = 1.6;
+
+  function setGender(btn) {
+    gender = btn.dataset.val;
+    document.querySelectorAll('#gender-toggle .gender-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function setAct(btn) {
+    actFactor = parseFloat(btn.dataset.factor);
+    document.querySelectorAll('#act-list .act-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function setGoal(btn) {
+    goalKcal = parseInt(btn.dataset.kcal);
+    goalProt = parseFloat(btn.dataset.prot);
+    document.querySelectorAll('#goal-grid .goal-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function calculate() {
+    const age = parseInt(document.getElementById('age').value);
+    const w   = parseFloat(document.getElementById('weight').value);
+    const h   = parseFloat(document.getElementById('height').value);
+    const err = document.getElementById('err');
+
+    if (!age || !w || !h || age < 15 || w < 30 || h < 100) {
+      err.style.display = 'block';
+      return;
+    }
+    err.style.display = 'none';
+
+    // Mifflin-St Jeor
+    let bmr = 10 * w + 6.25 * h - 5 * age + (gender === 'homme' ? 5 : -161);
+    bmr = Math.round(bmr);
+    const tdee      = Math.round(bmr * actFactor);
+    const goalTotal = Math.round(tdee + goalKcal);
+
+    const prot     = Math.round(w * goalProt);
+    const protKcal = prot * 4;
+    const fatKcal  = Math.round(goalTotal * 0.28);
+    const fat      = Math.round(fatKcal / 9);
+    const carbKcal = Math.max(0, goalTotal - protKcal - fatKcal);
+    const carb     = Math.round(carbKcal / 4);
+    const total    = protKcal + carbKcal + fatKcal;
+
+    // Update metrics
+    document.getElementById('r-bmr').textContent  = bmr.toLocaleString('fr-FR');
+    document.getElementById('r-tdee').textContent = tdee.toLocaleString('fr-FR');
+    document.getElementById('r-goal').textContent = goalTotal.toLocaleString('fr-FR');
+
+    const goalLabels = { '-500': 'Perte de poids (-500 kcal/j)', '0': 'Maintien du poids', '300': 'Prise de masse (+300 kcal/j)' };
+    document.getElementById('r-goal-sub').textContent = goalLabels[String(goalKcal)] || '';
+
+    // Macros
+    document.getElementById('val-p').textContent  = prot + 'g';
+    document.getElementById('val-c').textContent  = carb + 'g';
+    document.getElementById('val-f').textContent  = fat + 'g';
+    document.getElementById('kcal-p').textContent = protKcal + ' kcal';
+    document.getElementById('kcal-c').textContent = carbKcal + ' kcal';
+    document.getElementById('kcal-f').textContent = fatKcal + ' kcal';
+
+    setTimeout(() => {
+      document.getElementById('bar-p').style.width = Math.round(protKcal / total * 100) + '%';
+      document.getElementById('bar-c').style.width = Math.round(carbKcal / total * 100) + '%';
+      document.getElementById('bar-f').style.width = Math.round(fatKcal / total * 100) + '%';
+    }, 60);
+
+    // Advice
+    const protNote = goalProt >= 2.1
+      ? 'élevée pour préserver la masse musculaire pendant le déficit calorique'
+      : goalProt >= 1.9
+      ? 'élevée pour maximiser la synthèse musculaire'
+      : 'adaptée au maintien de ta masse musculaire';
+
+    document.getElementById('advice').innerHTML =
+      `Ton métabolisme de base est de <strong>${bmr.toLocaleString('fr-FR')} kcal</strong> — c'est l'énergie que ton corps consomme au repos. ` +
+      `Avec ton niveau d'activité, ta dépense réelle atteint <strong>${tdee.toLocaleString('fr-FR')} kcal/j</strong>. ` +
+      `Pour ton objectif, vise <strong>${goalTotal.toLocaleString('fr-FR')} kcal/j</strong> dont au minimum ` +
+      `<strong>${prot}g de protéines</strong> — une quantité ${protNote}.`;
+
+    // Show results
+    document.getElementById('placeholder').style.display = 'none';
+    const panel = document.getElementById('results');
+    panel.classList.add('visible');
+  }
+
+  // Allow Enter key
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') calculate();
+  });
+</script>
+</body>
+</html>
